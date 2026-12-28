@@ -1,0 +1,24 @@
+EZDiff Release Notes - Version 1.0
+Copyright (c) 2026 Andrew Woodhouse
+License: MIT
+
+Overview
+--------
+EZDiff provides a fast, clean side-by-side comparison experience on Windows 11.
+The original file is always displayed on the left by default.
+
+Supported Formats
+-----------------
+- Plain text files (.txt)
+- Source code files (.cs, .json, .xml)
+- Basic binary comparison
+
+Known Issues
+------------
+- Word wrap toggle requires restarting the comparison.
+- Very large files may take several seconds to load.
+
+Roadmap
+-------
+1. Add inline word highlighting.
+2. Improve dark theme contrast.

@@ -1,0 +1,6 @@
+SKU,Product,Category,Stock,UnitPrice,Status
+EZ-101,Mechanical Keyboard,Peripherals,42,129.99,In Stock
+EZ-102,4K Monitor 27-inch,Displays,15,399.00,In Stock
+EZ-103,USB-C Dock Pro,Accessories,8,89.50,Low Stock
+EZ-104,Ergonomic Mouse,Peripherals,64,59.99,In Stock
+EZ-105,Noise-Canceling Headset,Audio,0,249.00,Backordered

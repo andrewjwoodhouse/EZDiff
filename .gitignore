@@ -1,0 +1,40 @@
+## Visual Studio & .NET Build Artifacts
+.vs/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+*.user
+*.suo
+*.userosscache
+*.sln.docstates
+*.cache
+*.pdb
+*.nupkg
+*.snupkg
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+AppPackages/
+BundleArtifacts/
+
+## Published Release Outputs & Installer Staging
+publish/
+artifacts/
+installer/EZDiff.Setup/payload.zip
+installer/EZDiff.Setup/bin/
+installer/EZDiff.Setup/obj/
+
+## Test Results & Coverage
+TestResults/
+coverage*.xml
+*.trx
+
+## OS & Editor Files
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+

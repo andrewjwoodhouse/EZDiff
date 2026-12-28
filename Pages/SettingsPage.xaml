@@ -1,0 +1,226 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright (c) 2026 Andrew Woodhouse. Licensed under the MIT License. -->
+<Page
+    x:Class="EZDiff.Pages.SettingsPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:EZDiff.Pages"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    mc:Ignorable="d">
+
+    <ScrollViewer Padding="28,20,28,32">
+        <StackPanel MaxWidth="820" HorizontalAlignment="Left" Spacing="24">
+            <StackPanel Spacing="4">
+                <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Settings" />
+                <TextBlock
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="Customize EZDiff appearance, pane layout, and comparison defaults." />
+            </StackPanel>
+
+            <!-- APPEARANCE -->
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Appearance" />
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE790;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="App theme" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Choose light, dark, or match your Windows theme." />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="ThemeComboBox"
+                            Grid.Column="2"
+                            MinWidth="160"
+                            SelectionChanged="ThemeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Use system setting" Tag="Default" />
+                            <ComboBoxItem Content="Light" Tag="Light" />
+                            <ComboBoxItem Content="Dark" Tag="Dark" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- PANE LAYOUT -->
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Layout &amp; Viewer" />
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE8AB;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="File pane order" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="By default, the Original file is shown on the left and the New file on the right." />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="PaneOrderComboBox"
+                            Grid.Column="2"
+                            MinWidth="220"
+                            SelectionChanged="PaneOrderComboBox_SelectionChanged">
+                            <ComboBoxItem Content="Original on Left (Default)" Tag="OriginalLeft" />
+                            <ComboBoxItem Content="New on Left" Tag="NewLeft" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE8D2;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Diff font size" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Monospace text size used in side-by-side comparison views." />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="FontSizeComboBox"
+                            Grid.Column="2"
+                            MinWidth="120"
+                            SelectionChanged="FontSizeComboBox_SelectionChanged">
+                            <ComboBoxItem Content="11 pt" Tag="11" />
+                            <ComboBoxItem Content="12 pt" Tag="12" />
+                            <ComboBoxItem Content="13 pt (Default)" Tag="13" />
+                            <ComboBoxItem Content="14 pt" Tag="14" />
+                            <ComboBoxItem Content="16 pt" Tag="16" />
+                            <ComboBoxItem Content="18 pt" Tag="18" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE8FD;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Show line numbers" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Display line and paragraph numbers in the left gutter of each pane." />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="ShowLineNumbersToggle" Grid.Column="2" MinWidth="0" OffContent="Off" OnContent="On" Toggled="ShowLineNumbersToggle_Toggled" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE751;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Word wrap" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Wrap long text lines and Word document paragraphs inside each pane." />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="WordWrapSettingToggle" Grid.Column="2" MinWidth="0" OffContent="Off" OnContent="On" Toggled="WordWrapSettingToggle_Toggled" />
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <!-- COMPARISON DEFAULTS -->
+            <StackPanel Spacing="8">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Comparison Defaults" />
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE75D;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Ignore whitespace" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Treat differences in spacing and indentation as equal during text and .docx diffs." />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="IgnoreWhitespaceSettingToggle" Grid.Column="2" MinWidth="0" OffContent="Off" OnContent="On" Toggled="IgnoreWhitespaceSettingToggle_Toggled" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE8E9;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Ignore letter case" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Perform case-insensitive text and Word document comparisons." />
+                        </StackPanel>
+                        <ToggleSwitch x:Name="IgnoreCaseSettingToggle" Grid.Column="2" MinWidth="0" OffContent="Off" OnContent="On" Toggled="IgnoreCaseSettingToggle_Toggled" />
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE71C;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Context lines in Changes Only mode" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Number of unchanged surrounding lines shown around each difference." />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="ContextLinesComboBox"
+                            Grid.Column="2"
+                            MinWidth="120"
+                            SelectionChanged="ContextLinesComboBox_SelectionChanged">
+                            <ComboBoxItem Content="0 lines" Tag="0" />
+                            <ComboBoxItem Content="1 line" Tag="1" />
+                            <ComboBoxItem Content="3 lines (Default)" Tag="3" />
+                            <ComboBoxItem Content="5 lines" Tag="5" />
+                            <ComboBoxItem Content="10 lines" Tag="10" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+
+                <Border Style="{StaticResource FluentCardBorderStyle}">
+                    <Grid ColumnSpacing="16">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                            <ColumnDefinition Width="Auto" />
+                        </Grid.ColumnDefinitions>
+                        <FontIcon Grid.Column="0" VerticalAlignment="Center" FontSize="18" Glyph="&#xE943;" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="Binary hex columns" />
+                            <TextBlock FontSize="12" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="Number of bytes displayed per row in Binary / Hex comparison view." />
+                        </StackPanel>
+                        <ComboBox
+                            x:Name="BinaryWidthComboBox"
+                            Grid.Column="2"
+                            MinWidth="160"
+                            SelectionChanged="BinaryWidthComboBox_SelectionChanged">
+                            <ComboBoxItem Content="16 bytes / row (Default)" Tag="16" />
+                            <ComboBoxItem Content="8 bytes / row" Tag="8" />
+                        </ComboBox>
+                    </Grid>
+                </Border>
+            </StackPanel>
+
+            <Button Click="ResetDefaultsButton_Click" Content="Reset all settings to defaults" />
+        </StackPanel>
+    </ScrollViewer>
+</Page>

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Copyright (c) 2026 Andrew Woodhouse. Licensed under the MIT License. -->
+<Application
+    x:Class="EZDiff.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:EZDiff">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <ResourceDictionary.ThemeDictionaries>
+                <!-- Light Theme Fluent 2 Semantic Diff Palette -->
+                <ResourceDictionary x:Key="Light">
+                    <SolidColorBrush x:Key="OriginalBadgeBackgroundBrush" Color="#FDE7E9" />
+                    <SolidColorBrush x:Key="OriginalBadgeForegroundBrush" Color="#A4262C" />
+                    <SolidColorBrush x:Key="OriginalAccentStrokeBrush" Color="#D13438" />
+
+                    <SolidColorBrush x:Key="NewBadgeBackgroundBrush" Color="#DFF6DD" />
+                    <SolidColorBrush x:Key="NewBadgeForegroundBrush" Color="#0F7B0F" />
+                    <SolidColorBrush x:Key="NewAccentStrokeBrush" Color="#107C10" />
+
+                    <SolidColorBrush x:Key="DiffAddedRowBackgroundBrush" Color="#E6F4EA" />
+                    <SolidColorBrush x:Key="DiffAddedGutterBrush" Color="#107C10" />
+                    <SolidColorBrush x:Key="DiffAddedInlineHighlightBrush" Color="#A7DFB9" />
+
+                    <SolidColorBrush x:Key="DiffRemovedRowBackgroundBrush" Color="#FCE8E6" />
+                    <SolidColorBrush x:Key="DiffRemovedGutterBrush" Color="#C42B1C" />
+                    <SolidColorBrush x:Key="DiffRemovedInlineHighlightBrush" Color="#F5B5AE" />
+
+                    <SolidColorBrush x:Key="DiffModifiedGutterBrush" Color="#9D5D00" />
+                    <SolidColorBrush x:Key="DiffModifiedBadgeBackgroundBrush" Color="#FFF4CE" />
+                    <SolidColorBrush x:Key="DiffModifiedBadgeForegroundBrush" Color="#835B00" />
+
+                    <SolidColorBrush x:Key="DiffMovedRowBackgroundBrush" Color="#F2EBFE" />
+                    <SolidColorBrush x:Key="DiffMovedGutterBrush" Color="#6B4EFF" />
+                    <SolidColorBrush x:Key="DiffMovedBadgeBackgroundBrush" Color="#E6D9FA" />
+                    <SolidColorBrush x:Key="DiffMovedBadgeForegroundBrush" Color="#5232C9" />
+
+                    <SolidColorBrush x:Key="DiffInlineHighlightForegroundBrush" Color="#1A1A1A" />
+                    <SolidColorBrush x:Key="DiffFillerBackgroundBrush" Color="#08000000" />
+                    <SolidColorBrush x:Key="DiffPlaceholderForegroundBrush" Color="#5A000000" />
+                    <SolidColorBrush x:Key="DiffSectionTagBackgroundBrush" Color="#140067C0" />
+                    <SolidColorBrush x:Key="DiffSectionTagForegroundBrush" Color="#005A9E" />
+                    <SolidColorBrush x:Key="DiffGutterTextBrush" Color="#66000000" />
+                    <SolidColorBrush x:Key="DiffDropTargetHighlightBrush" Color="#140067C0" />
+                </ResourceDictionary>
+
+                <!-- Dark Theme (Default) Fluent 2 Semantic Diff Palette -->
+                <ResourceDictionary x:Key="Default">
+                    <SolidColorBrush x:Key="OriginalBadgeBackgroundBrush" Color="#442024" />
+                    <SolidColorBrush x:Key="OriginalBadgeForegroundBrush" Color="#FF99A4" />
+                    <SolidColorBrush x:Key="OriginalAccentStrokeBrush" Color="#FF99A4" />
+
+                    <SolidColorBrush x:Key="NewBadgeBackgroundBrush" Color="#1B3B28" />
+                    <SolidColorBrush x:Key="NewBadgeForegroundBrush" Color="#6CCB5F" />
+                    <SolidColorBrush x:Key="NewAccentStrokeBrush" Color="#6CCB5F" />
+
+                    <SolidColorBrush x:Key="DiffAddedRowBackgroundBrush" Color="#183324" />
+                    <SolidColorBrush x:Key="DiffAddedGutterBrush" Color="#6CCB5F" />
+                    <SolidColorBrush x:Key="DiffAddedInlineHighlightBrush" Color="#2C6642" />
+
+                    <SolidColorBrush x:Key="DiffRemovedRowBackgroundBrush" Color="#3B1D21" />
+                    <SolidColorBrush x:Key="DiffRemovedGutterBrush" Color="#FF99A4" />
+                    <SolidColorBrush x:Key="DiffRemovedInlineHighlightBrush" Color="#742B34" />
+
+                    <SolidColorBrush x:Key="DiffModifiedGutterBrush" Color="#FCE100" />
+                    <SolidColorBrush x:Key="DiffModifiedBadgeBackgroundBrush" Color="#433519" />
+                    <SolidColorBrush x:Key="DiffModifiedBadgeForegroundBrush" Color="#FCE100" />
+
+                    <SolidColorBrush x:Key="DiffMovedRowBackgroundBrush" Color="#292140" />
+                    <SolidColorBrush x:Key="DiffMovedGutterBrush" Color="#B4A0FF" />
+                    <SolidColorBrush x:Key="DiffMovedBadgeBackgroundBrush" Color="#3C2F61" />
+                    <SolidColorBrush x:Key="DiffMovedBadgeForegroundBrush" Color="#D6C7FF" />
+
+                    <SolidColorBrush x:Key="DiffInlineHighlightForegroundBrush" Color="#FFFFFF" />
+                    <SolidColorBrush x:Key="DiffFillerBackgroundBrush" Color="#0BFFFFFF" />
+                    <SolidColorBrush x:Key="DiffPlaceholderForegroundBrush" Color="#55FFFFFF" />
+                    <SolidColorBrush x:Key="DiffSectionTagBackgroundBrush" Color="#2660CDFF" />
+                    <SolidColorBrush x:Key="DiffSectionTagForegroundBrush" Color="#7DD3FC" />
+                    <SolidColorBrush x:Key="DiffGutterTextBrush" Color="#77FFFFFF" />
+                    <SolidColorBrush x:Key="DiffDropTargetHighlightBrush" Color="#2260CDFF" />
+                </ResourceDictionary>
+
+                <!-- High Contrast Theme -->
+                <ResourceDictionary x:Key="HighContrast">
+                    <SolidColorBrush x:Key="OriginalBadgeBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="OriginalBadgeForegroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="OriginalAccentStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+                    <SolidColorBrush x:Key="NewBadgeBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="NewBadgeForegroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="NewAccentStrokeBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+                    <SolidColorBrush x:Key="DiffAddedRowBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffAddedGutterBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="DiffAddedInlineHighlightBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+                    <SolidColorBrush x:Key="DiffRemovedRowBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffRemovedGutterBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="DiffRemovedInlineHighlightBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+                    <SolidColorBrush x:Key="DiffModifiedGutterBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="DiffModifiedBadgeBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffModifiedBadgeForegroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+                    <SolidColorBrush x:Key="DiffMovedRowBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffMovedGutterBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="DiffMovedBadgeBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffMovedBadgeForegroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+
+                    <SolidColorBrush x:Key="DiffInlineHighlightForegroundBrush" Color="{ThemeResource SystemColorHighlightTextColor}" />
+                    <SolidColorBrush x:Key="DiffFillerBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffPlaceholderForegroundBrush" Color="{ThemeResource SystemColorGrayTextColor}" />
+                    <SolidColorBrush x:Key="DiffSectionTagBackgroundBrush" Color="{ThemeResource SystemColorWindowColor}" />
+                    <SolidColorBrush x:Key="DiffSectionTagForegroundBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                    <SolidColorBrush x:Key="DiffGutterTextBrush" Color="{ThemeResource SystemColorWindowTextColor}" />
+                    <SolidColorBrush x:Key="DiffDropTargetHighlightBrush" Color="{ThemeResource SystemColorHighlightColor}" />
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+
+            <FontFamily x:Key="CodeFontFamily">Cascadia Mono, Consolas, Courier New</FontFamily>
+
+            <Style x:Key="FluentCardBorderStyle" TargetType="Border">
+                <Setter Property="Background" Value="{ThemeResource CardBackgroundFillColorDefaultBrush}" />
+                <Setter Property="BorderBrush" Value="{ThemeResource CardStrokeColorDefaultBrush}" />
+                <Setter Property="BorderThickness" Value="1" />
+                <Setter Property="CornerRadius" Value="8" />
+                <Setter Property="Padding" Value="14,12" />
+            </Style>
+
+            <Style x:Key="DiffListViewItemStyle" TargetType="ListViewItem">
+                <Setter Property="Padding" Value="0" />
+                <Setter Property="Margin" Value="0" />
+                <Setter Property="MinHeight" Value="22" />
+                <Setter Property="HorizontalContentAlignment" Value="Stretch" />
+                <Setter Property="VerticalContentAlignment" Value="Stretch" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

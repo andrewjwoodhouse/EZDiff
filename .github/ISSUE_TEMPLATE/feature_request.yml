@@ -1,0 +1,25 @@
+name: Feature Request
+description: Suggest a new file format, comparison option, or UI enhancement
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use Case / Problem
+      description: Describe the workflow or file format you would like EZDiff to support.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Solution
+      description: How should this look or behave in EZDiff?
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Additional Context
+      description: Optional screenshots, mockups, or sample file details.
+

@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report a bug or unexpected behavior in EZDiff
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: Clear and concise summary of what went wrong.
+    validations:
+      required: true
+  - type: dropdown
+    id: format
+    attributes:
+      label: File Format Involved
+      options:
+        - Word (.docx)
+        - Excel (.xlsx)
+        - CSV / TSV
+        - Image (.png, .jpg, .webp, etc.)
+        - Archive (.zip, .msix, etc.)
+        - Text / Code
+        - Binary / Hex
+        - Installer / General UI
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      placeholder: |
+        1. Open EZDiff
+        2. Load Original file ... and New file ...
+        3. Click / toggle ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Actual Behavior
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Windows version (e.g., Windows 11 24H2) and EZDiff version (e.g., v1.0.0).
+      placeholder: "Windows 11 x64, EZDiff v1.0.0"
+    validations:
+      required: true
+

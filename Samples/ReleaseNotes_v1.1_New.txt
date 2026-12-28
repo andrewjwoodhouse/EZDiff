@@ -1,0 +1,26 @@
+EZDiff Release Notes - Version 1.1
+Copyright (c) 2026 Andrew Woodhouse
+License: MIT (Open Source)
+
+Overview
+--------
+EZDiff provides a fast, modern Fluent 2 side-by-side comparison experience on Windows 11.
+The original file is always displayed on the left by default, with the new file on the right.
+
+Supported Formats
+-----------------
+- Plain text files (.txt, .md, .csv)
+- Source code files (.cs, .json, .xml, .xaml)
+- Microsoft Word documents (.docx) with paragraph, table, and metadata diffing
+- Binary files with synchronized Hex + ASCII byte-level diffing
+
+What's Fixed
+------------
+- Word wrap and filter toggles update the view instantaneously.
+- Added SHA-256 file verification and change-block navigation.
+
+Roadmap
+-------
+1. Add inline word highlighting (Completed).
+2. Improve dark theme contrast (Completed).
+3. Add folder comparison mode.
