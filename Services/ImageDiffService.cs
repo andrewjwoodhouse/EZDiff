@@ -10,6 +10,7 @@ namespace EZDiff.Services;
 public static class ImageDiffService
 {
     private const long MaxDecodedPixels = 16_000_000L; // ~4000x4000 safe interactive limit
+    private const int MaxDecodedDimension = 4096;      // Prevents extreme aspect-ratio canvas overflow (e.g. 100000x1 vs 1x100000)
 
     private sealed record DecodedImage(int OriginalWidth, int OriginalHeight, int DecodedWidth, int DecodedHeight, byte[] BgraPixels);
 
@@ -97,8 +98,11 @@ public static class ImageDiffService
         int tolerance,
         CancellationToken cancellationToken)
     {
-        int byteCount = width * height * 4;
-        byte[] diff = new byte[byteCount];
+        int expectedBytes = checked(width * height * 4);
+        int byteCount = Math.Min(expectedBytes, Math.Min(origCanvas.Length, newCanvas.Length));
+        byteCount -= byteCount % 4;
+
+        byte[] diff = new byte[expectedBytes];
         long changed = 0;
 
         for (int i = 0; i < byteCount; i += 4)
@@ -145,18 +149,22 @@ public static class ImageDiffService
 
     private static byte[] PadToCanvas(byte[] src, int srcW, int srcH, int dstW, int dstH)
     {
-        if (srcW == dstW && srcH == dstH)
+        int expectedDst = checked(dstW * dstH * 4);
+        if (srcW == dstW && srcH == dstH && src.Length >= expectedDst)
         {
             return src;
         }
 
-        byte[] dst = new byte[dstW * dstH * 4];
+        byte[] dst = new byte[expectedDst];
         int copyRowBytes = srcW * 4;
         int dstRowBytes = dstW * 4;
 
         for (int y = 0; y < srcH; y++)
         {
-            System.Buffer.BlockCopy(src, y * copyRowBytes, dst, y * dstRowBytes, copyRowBytes);
+            int srcOffset = y * copyRowBytes;
+            if (srcOffset >= src.Length) break;
+            int available = Math.Min(copyRowBytes, src.Length - srcOffset);
+            System.Buffer.BlockCopy(src, srcOffset, dst, y * dstRowBytes, available);
         }
 
         return dst;
@@ -170,15 +178,22 @@ public static class ImageDiffService
         BitmapDecoder decoder = await BitmapDecoder.CreateAsync(ras).AsTask(cancellationToken);
         int origW = (int)decoder.OrientedPixelWidth;
         int origH = (int)decoder.OrientedPixelHeight;
+        if (origW <= 0 || origH <= 0)
+        {
+            throw new InvalidDataException($"Image '{Path.GetFileName(filePath)}' has invalid dimensions ({origW}×{origH}).");
+        }
 
         BitmapTransform transform = new();
         int targetW = origW;
         int targetH = origH;
 
+        double dimScale = Math.Min(1.0, Math.Min((double)MaxDecodedDimension / origW, (double)MaxDecodedDimension / origH));
         long totalPixels = (long)origW * origH;
-        if (totalPixels > MaxDecodedPixels && origW > 0 && origH > 0)
+        double areaScale = totalPixels > MaxDecodedPixels ? Math.Sqrt((double)MaxDecodedPixels / totalPixels) : 1.0;
+        double scale = Math.Min(dimScale, areaScale);
+
+        if (scale < 1.0)
         {
-            double scale = Math.Sqrt((double)MaxDecodedPixels / totalPixels);
             targetW = Math.Max(1, (int)(origW * scale));
             targetH = Math.Max(1, (int)(origH * scale));
             transform.ScaledWidth = (uint)targetW;

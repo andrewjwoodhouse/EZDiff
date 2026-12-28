@@ -10,6 +10,8 @@ public static class CsvDiffService
 {
     public const int MaxInteractiveCsvRows = 200_000;
     private const long MaxInteractiveCsvChars = 32_000_000L;
+    private const int MaxColumnsPerRow = 256;
+    private const int MaxFieldChars = 4_096;
 
     public sealed record CsvParseResult(
         List<string[]> Rows,
@@ -61,15 +63,15 @@ public static class CsvDiffService
                 else if (c == '\r')
                 {
                     if (reader.Peek() == '\n') reader.Read();
-                    field.Append(" ↵ ");
+                    if (field.Length < MaxFieldChars) field.Append(" ↵ ");
                 }
                 else if (c == '\n')
                 {
-                    field.Append(" ↵ ");
+                    if (field.Length < MaxFieldChars) field.Append(" ↵ ");
                 }
                 else
                 {
-                    field.Append(c);
+                    if (field.Length < MaxFieldChars) field.Append(c);
                 }
             }
             else
@@ -80,13 +82,21 @@ public static class CsvDiffService
                 }
                 else if (c == delimiter)
                 {
-                    currentRow.Add(field.ToString());
+                    if (currentRow.Count < MaxColumnsPerRow)
+                    {
+                        currentRow.Add(field.ToString());
+                    }
+                    else
+                    {
+                        isTruncated = true;
+                    }
+
                     field.Clear();
                 }
                 else if (c == '\r' || c == '\n')
                 {
                     if (c == '\r' && reader.Peek() == '\n') reader.Read();
-                    currentRow.Add(field.ToString());
+                    if (currentRow.Count < MaxColumnsPerRow) currentRow.Add(field.ToString());
                     field.Clear();
                     rows.Add(currentRow.ToArray());
                     currentRow.Clear();
@@ -99,7 +109,7 @@ public static class CsvDiffService
                 }
                 else
                 {
-                    field.Append(c);
+                    if (field.Length < MaxFieldChars) field.Append(c);
                 }
             }
         }

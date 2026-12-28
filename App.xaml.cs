@@ -23,6 +23,8 @@ public partial class App : Application
     public App()
     {
         InitializeComponent();
+        UnhandledException += OnAppUnhandledException;
+        TaskScheduler.UnobservedTaskException += OnUnobservedTaskException;
     }
 
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
@@ -75,9 +77,9 @@ public partial class App : Application
         {
             await window.OpenFilesInCompareAsync(orig, newer);
         }
-        catch
+        catch (Exception ex)
         {
-            // Startup CLI errors are surfaced on the compare page or safely ignored if closed early.
+            WriteDiagnosticLog("StartupFileLoad", ex);
         }
     }
 
@@ -91,6 +93,41 @@ public partial class App : Application
 
         MainWindow = null;
         MainWindowHandle = 0;
+    }
+
+    private void OnAppUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+    {
+        WriteDiagnosticLog("AppUnhandledException", e.Exception);
+
+        // Prevent abrupt force-close on recoverable UI/WinRT teardown exceptions
+        if (e.Exception is ObjectDisposedException or OperationCanceledException or InvalidOperationException or System.Runtime.InteropServices.COMException)
+        {
+            e.Handled = true;
+        }
+    }
+
+    private static void OnUnobservedTaskException(object? sender, UnobservedTaskExceptionEventArgs e)
+    {
+        WriteDiagnosticLog("UnobservedTaskException", e.Exception);
+        e.SetObserved();
+    }
+
+    internal static void WriteDiagnosticLog(string context, Exception? exception)
+    {
+        if (exception is null) return;
+        try
+        {
+            string localAppData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            string logDir = Path.Combine(localAppData, "EZDiff");
+            Directory.CreateDirectory(logDir);
+            string logPath = Path.Combine(logDir, "last-error.log");
+            string entry = $"[{DateTimeOffset.Now:O}] {context}{Environment.NewLine}{exception}{Environment.NewLine}{Environment.NewLine}";
+            File.WriteAllText(logPath, entry);
+        }
+        catch
+        {
+            // Never throw from diagnostic logging.
+        }
     }
 
     public static void ApplyTheme(AppThemePreference preference)
@@ -112,7 +149,8 @@ public partial class App : Application
         // Keep Windows 11 title bar caption buttons legible across light and dark themes.
         try
         {
-            if (MainWindow?.AppWindow?.TitleBar is AppWindowTitleBar titleBar)
+            if (AppWindowTitleBar.IsCustomizationSupported()
+                && MainWindow?.AppWindow?.TitleBar is AppWindowTitleBar titleBar)
             {
                 bool isDark = rootElement.ActualTheme == ElementTheme.Dark;
                 titleBar.ButtonForegroundColor = isDark ? Colors.White : Colors.Black;
@@ -123,7 +161,7 @@ public partial class App : Application
         }
         catch
         {
-            // Ignore title bar updates if the window is closing.
+            // Ignore title bar updates if the window is closing or unsupported on older OS builds.
         }
     }
 }

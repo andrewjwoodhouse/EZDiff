@@ -17,7 +17,7 @@ public sealed class XlsxWorkbookContent
     public int TotalRowCount { get; init; }
 }
 
-public static class XlsxExtractorService
+public static partial class XlsxExtractorService
 {
     private static readonly XNamespace MainNs = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
     private static readonly XNamespace RelNs = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
@@ -30,6 +30,7 @@ public static class XlsxExtractorService
     private const long MaxArchiveDecompressedBytes = 64L * 1024L * 1024L;
     private const int MaxSheets = 64;
     private const int MaxRowsPerSheet = 100_000;
+    private const int MaxCellsPerRow = 256;
 
     private static readonly XmlReaderSettings SafeXmlSettings = new()
     {
@@ -60,7 +61,7 @@ public static class XlsxExtractorService
         foreach ((string sheetName, string entryPath) in sheets.Take(MaxSheets))
         {
             cancellationToken.ThrowIfCancellationRequested();
-            ZipArchiveEntry? sheetEntry = archive.GetEntry(entryPath);
+            ZipArchiveEntry? sheetEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, entryPath);
             if (sheetEntry is null)
             {
                 continue;
@@ -91,6 +92,7 @@ public static class XlsxExtractorService
 
                 foreach (XElement cellElem in rowElem.Elements(MainNs + "c"))
                 {
+                    if (cellDisplays.Count >= MaxCellsPerRow) break;
                     string cellRef = cellElem.Attribute("r")?.Value ?? string.Empty;
                     string colLetters = ExtractColumnLetters(cellRef);
                     string cellValue = ReadCellValue(cellElem, sharedStrings);
@@ -254,7 +256,7 @@ public static class XlsxExtractorService
     private static List<string> ExtractSharedStrings(ZipArchive archive, ref long totalBytesRead, CancellationToken cancellationToken)
     {
         List<string> strings = [];
-        ZipArchiveEntry? entry = archive.GetEntry("xl/sharedStrings.xml");
+        ZipArchiveEntry? entry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "xl/sharedStrings.xml");
         if (entry is null) return strings;
 
         try
@@ -298,11 +300,11 @@ public static class XlsxExtractorService
     private static List<(string Name, string EntryPath)> ResolveSheets(ZipArchive archive, ref long totalBytesRead)
     {
         List<(string Name, string EntryPath)> result = [];
-        ZipArchiveEntry? wbEntry = archive.GetEntry("xl/workbook.xml");
+        ZipArchiveEntry? wbEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "xl/workbook.xml");
         if (wbEntry is null) return result;
 
         Dictionary<string, string> relMap = new(StringComparer.OrdinalIgnoreCase);
-        ZipArchiveEntry? relsEntry = archive.GetEntry("xl/_rels/workbook.xml.rels");
+        ZipArchiveEntry? relsEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "xl/_rels/workbook.xml.rels");
         if (relsEntry is not null)
         {
             XDocument relsDoc = LoadXmlSafe(relsEntry, ref totalBytesRead);
@@ -395,7 +397,7 @@ public static class XlsxExtractorService
 
     private static void ExtractCoreProperties(ZipArchive archive, Dictionary<string, string> properties, ref long totalBytesRead)
     {
-        ZipArchiveEntry? coreEntry = archive.GetEntry("docProps/core.xml");
+        ZipArchiveEntry? coreEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "docProps/core.xml");
         if (coreEntry is null) return;
 
         try
@@ -454,7 +456,7 @@ public static class XlsxExtractorService
         writer.Write(content);
     }
 
-    private sealed class BoundedStream(Stream inner, long maxBytes, string name) : Stream
+    private sealed partial class BoundedStream(Stream inner, long maxBytes, string name) : Stream
     {
         public long BytesRead { get; private set; }
         public override bool CanRead => true;

@@ -13,9 +13,9 @@ public static class FileComparisonService
         string originalPath,
         string newPath,
         ComparisonOptions options,
-        CancellationToken cancellationToken = default,
         FileMetadata? cachedOriginalMeta = null,
-        FileMetadata? cachedNewMeta = null)
+        FileMetadata? cachedNewMeta = null,
+        CancellationToken cancellationToken = default)
     {
         Stopwatch sw = Stopwatch.StartNew();
 

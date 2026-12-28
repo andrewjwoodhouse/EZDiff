@@ -18,13 +18,40 @@ public sealed partial class MainWindow : Window
 
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
-        AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-        string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
-        if (File.Exists(iconPath))
+
+        try
         {
-            AppWindow.SetIcon(iconPath);
+            if (AppWindowTitleBar.IsCustomizationSupported())
+            {
+                AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
+            }
         }
-        AppWindow.Resize(new SizeInt32(1360, 840));
+        catch
+        {
+            // Fall back to standard title bar height on older Windows builds.
+        }
+
+        try
+        {
+            string iconPath = Path.Combine(AppContext.BaseDirectory, "Assets", "AppIcon.ico");
+            if (File.Exists(iconPath))
+            {
+                AppWindow.SetIcon(iconPath);
+            }
+        }
+        catch
+        {
+            // Ignore icon load failures rather than aborting startup.
+        }
+
+        try
+        {
+            AppWindow.Resize(new SizeInt32(1360, 840));
+        }
+        catch
+        {
+            // Ignore resize failures on constrained displays.
+        }
     }
 
     public async Task OpenFilesInCompareAsync(string? originalPath, string? newPath)
@@ -47,34 +74,48 @@ public sealed partial class MainWindow : Window
 
     private void TitleBar_BackRequested(TitleBar sender, object args)
     {
-        if (NavFrame.CanGoBack)
+        try
         {
-            NavFrame.GoBack();
+            if (NavFrame.CanGoBack)
+            {
+                NavFrame.GoBack();
+            }
+        }
+        catch (Exception ex)
+        {
+            App.WriteDiagnosticLog("TitleBar_BackRequested", ex);
         }
     }
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
-        if (args.IsSettingsSelected)
+        try
         {
-            if (NavFrame.CurrentSourcePageType != typeof(SettingsPage))
+            if (args.IsSettingsSelected)
             {
-                NavFrame.Navigate(typeof(SettingsPage));
+                if (NavFrame.CurrentSourcePageType != typeof(SettingsPage))
+                {
+                    NavFrame.Navigate(typeof(SettingsPage));
+                }
+            }
+            else if (args.SelectedItem is NavigationViewItem item)
+            {
+                Type? targetPage = item.Tag?.ToString() switch
+                {
+                    "home" => typeof(HomePage),
+                    "about" => typeof(AboutPage),
+                    _ => null
+                };
+
+                if (targetPage is not null && NavFrame.CurrentSourcePageType != targetPage)
+                {
+                    NavFrame.Navigate(targetPage);
+                }
             }
         }
-        else if (args.SelectedItem is NavigationViewItem item)
+        catch (Exception ex)
         {
-            Type? targetPage = item.Tag?.ToString() switch
-            {
-                "home" => typeof(HomePage),
-                "about" => typeof(AboutPage),
-                _ => null
-            };
-
-            if (targetPage is not null && NavFrame.CurrentSourcePageType != targetPage)
-            {
-                NavFrame.Navigate(targetPage);
-            }
+            App.WriteDiagnosticLog("NavView_SelectionChanged", ex);
         }
     }
 

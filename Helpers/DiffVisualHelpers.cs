@@ -255,28 +255,49 @@ public static class DiffVisualHelpers
 
     private static void ApplySurface(Panel panel, DiffSurfaceRole role)
     {
-        panel.Background = ResolveSurfaceBrush(panel, role);
+        try
+        {
+            panel.Background = ResolveSurfaceBrush(panel, role);
+        }
+        catch
+        {
+            // Ignore transient WinRT errors during visual tree teardown.
+        }
     }
 
     private static void ApplySurface(Border border, DiffSurfaceRole role)
     {
-        border.Background = ResolveSurfaceBrush(border, role);
+        try
+        {
+            border.Background = ResolveSurfaceBrush(border, role);
+        }
+        catch
+        {
+            // Ignore transient WinRT errors during visual tree teardown.
+        }
     }
 
     private static void ApplyGutter(Border border, DiffGutterRole role)
     {
-        string? resourceKey = role switch
+        try
         {
-            DiffGutterRole.Added => "DiffAddedGutterBrush",
-            DiffGutterRole.Removed => "DiffRemovedGutterBrush",
-            DiffGutterRole.Modified => "DiffModifiedGutterBrush",
-            DiffGutterRole.Moved => "DiffMovedGutterBrush",
-            _ => null
-        };
+            string? resourceKey = role switch
+            {
+                DiffGutterRole.Added => "DiffAddedGutterBrush",
+                DiffGutterRole.Removed => "DiffRemovedGutterBrush",
+                DiffGutterRole.Modified => "DiffModifiedGutterBrush",
+                DiffGutterRole.Moved => "DiffMovedGutterBrush",
+                _ => null
+            };
 
-        border.Background = resourceKey is not null
-            ? ResolveThemeBrush(border, resourceKey)
-            : null;
+            border.Background = resourceKey is not null
+                ? ResolveThemeBrush(border, resourceKey)
+                : null;
+        }
+        catch
+        {
+            // Ignore transient WinRT errors during visual tree teardown.
+        }
     }
 
     private static void ApplyHighlights(TextBlock textBlock)
@@ -355,19 +376,26 @@ public static class DiffVisualHelpers
 
     private static Brush? ResolveThemeBrush(FrameworkElement element, string resourceKey)
     {
-        string themeKey = element.ActualTheme == ElementTheme.Light ? "Light" : "Default";
-        if (Application.Current?.Resources?.ThemeDictionaries.TryGetValue(themeKey, out object? dictObj) == true
-            && dictObj is ResourceDictionary themeDict
-            && themeDict.TryGetValue(resourceKey, out object? brushObj)
-            && brushObj is Brush themedBrush)
+        try
         {
-            return themedBrush;
-        }
+            string themeKey = element.ActualTheme == ElementTheme.Light ? "Light" : "Default";
+            if (Application.Current?.Resources?.ThemeDictionaries.TryGetValue(themeKey, out object? dictObj) == true
+                && dictObj is ResourceDictionary themeDict
+                && themeDict.TryGetValue(resourceKey, out object? brushObj)
+                && brushObj is Brush themedBrush)
+            {
+                return themedBrush;
+            }
 
-        if (Application.Current?.Resources?.TryGetValue(resourceKey, out object? fallbackObj) == true
-            && fallbackObj is Brush fallbackBrush)
+            if (Application.Current?.Resources?.TryGetValue(resourceKey, out object? fallbackObj) == true
+                && fallbackObj is Brush fallbackBrush)
+            {
+                return fallbackBrush;
+            }
+        }
+        catch
         {
-            return fallbackBrush;
+            // Ignore if resources are unavailable during app shutdown.
         }
 
         return null;

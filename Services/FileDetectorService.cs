@@ -89,7 +89,9 @@ public static class FileDetectorService
 
         if (KnownImageExtensions.Contains(extension))
         {
-            return (DetectedFileKind.Image, $"Image ({extension.TrimStart('.').ToUpperInvariant()})");
+            return IsLikelyValidImageHeader(filePath, extension)
+                ? (DetectedFileKind.Image, $"Image ({extension.TrimStart('.').ToUpperInvariant()})")
+                : (DetectedFileKind.Binary, $"Binary (Invalid {extension.ToLowerInvariant()})");
         }
 
         if (KnownArchiveExtensions.Contains(extension))
@@ -202,6 +204,55 @@ public static class FileDetectorService
         }
     }
 
+    public static ZipArchiveEntry? FindArchiveEntryIgnoreCase(ZipArchive archive, string normalizedPath)
+    {
+        ZipArchiveEntry? exact = archive.GetEntry(normalizedPath);
+        if (exact is not null) return exact;
+
+        foreach (ZipArchiveEntry entry in archive.Entries)
+        {
+            string candidate = entry.FullName.Replace('\\', '/').TrimStart('/');
+            if (string.Equals(candidate, normalizedPath, StringComparison.OrdinalIgnoreCase))
+            {
+                return entry;
+            }
+        }
+
+        return null;
+    }
+
+    private static bool IsLikelyValidImageHeader(string filePath, string extension)
+    {
+        try
+        {
+            byte[] header = ReadSampleBytes(filePath, 16);
+            if (header.Length < 4) return false;
+
+            // PNG: 89 50 4E 47
+            if (header[0] == 0x89 && header[1] == 0x50 && header[2] == 0x4E && header[3] == 0x47) return true;
+            // JPEG: FF D8 FF
+            if (header[0] == 0xFF && header[1] == 0xD8 && header[2] == 0xFF) return true;
+            // GIF: GIF8
+            if (header[0] == 0x47 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x38) return true;
+            // BMP: BM
+            if (header[0] == 0x42 && header[1] == 0x4D) return true;
+            // WebP: RIFF....WEBP
+            if (header.Length >= 12 && header[0] == 0x52 && header[1] == 0x49 && header[2] == 0x46 && header[3] == 0x46
+                && header[8] == 0x57 && header[9] == 0x45 && header[10] == 0x42 && header[11] == 0x50) return true;
+            // TIFF: II*\0 or MM\0*
+            if ((header[0] == 0x49 && header[1] == 0x49 && header[2] == 0x2A && header[3] == 0x00)
+                || (header[0] == 0x4D && header[1] == 0x4D && header[2] == 0x00 && header[3] == 0x2A)) return true;
+            // ICO / CUR: 00 00 01 00 or 00 00 02 00
+            if (header[0] == 0x00 && header[1] == 0x00 && (header[2] == 0x01 || header[2] == 0x02) && header[3] == 0x00) return true;
+
+            return false;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     private static bool IsValidOpenXmlArchive(string filePath, string requiredEntry)
     {
         try
@@ -220,7 +271,7 @@ public static class FileDetectorService
 
             stream.Position = 0;
             using ZipArchive archive = new(stream, ZipArchiveMode.Read, leaveOpen: false);
-            return archive.GetEntry(requiredEntry) is not null;
+            return FindArchiveEntryIgnoreCase(archive, requiredEntry) is not null;
         }
         catch
         {
@@ -234,6 +285,9 @@ public static class FileDetectorService
     /// <summary>Maximum characters loaded in interactive text mode (~32M chars / ~64 MB in UTF-16).</summary>
     public const long MaxInteractiveTextChars = 32_000_000L;
 
+    /// <summary>Maximum characters kept per individual line so DirectWrite/WinUI TextBlock never stalls on minified single-line files.</summary>
+    public const int MaxCharsPerLine = 16_384;
+
     public static (string[] Lines, string EncodingName, bool IsTruncated) ReadAllTextLines(
         string filePath,
         CancellationToken cancellationToken = default)
@@ -244,17 +298,67 @@ public static class FileDetectorService
         long totalChars = 0;
         bool isTruncated = false;
 
-        while (reader.ReadLine() is { } line)
+        StringBuilder lineBuf = new(256);
+        int ch;
+        bool lineOverflowed = false;
+
+        while ((ch = reader.Read()) != -1)
         {
-            cancellationToken.ThrowIfCancellationRequested();
-            if (lines.Count >= MaxInteractiveTextLines || totalChars + line.Length > MaxInteractiveTextChars)
+            if ((totalChars & 0x3FFF) == 0) cancellationToken.ThrowIfCancellationRequested();
+
+            char c = (char)ch;
+            if (c == '\r' || c == '\n')
             {
+                if (c == '\r' && reader.Peek() == '\n') reader.Read();
+
+                if (lineOverflowed)
+                {
+                    lineBuf.Append(" … [line truncated]");
+                    isTruncated = true;
+                }
+
+                lines.Add(lineBuf.ToString());
+                lineBuf.Clear();
+                lineOverflowed = false;
+                totalChars += 2;
+
+                if (lines.Count >= MaxInteractiveTextLines || totalChars >= MaxInteractiveTextChars)
+                {
+                    if (reader.Peek() != -1) isTruncated = true;
+                    break;
+                }
+            }
+            else if (lineBuf.Length < MaxCharsPerLine)
+            {
+                lineBuf.Append(c);
+                totalChars++;
+                if (totalChars >= MaxInteractiveTextChars)
+                {
+                    isTruncated = true;
+                    break;
+                }
+            }
+            else
+            {
+                lineOverflowed = true;
+                totalChars++;
+                if (totalChars >= MaxInteractiveTextChars * 2)
+                {
+                    isTruncated = true;
+                    break;
+                }
+            }
+        }
+
+        if (lineBuf.Length > 0 || lineOverflowed)
+        {
+            if (lineOverflowed)
+            {
+                lineBuf.Append(" … [line truncated]");
                 isTruncated = true;
-                break;
             }
 
-            lines.Add(line);
-            totalChars += line.Length + 2;
+            lines.Add(lineBuf.ToString());
         }
 
         string encodingName = reader.CurrentEncoding.EncodingName;

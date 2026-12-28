@@ -42,6 +42,9 @@ public sealed partial class HomePage : Page
     private readonly Microsoft.UI.Dispatching.DispatcherQueueTimer _searchDebounceTimer;
     private bool _isSettingsSubscribed;
     private bool _isUnloaded;
+    private bool _isPickerOpen;
+    private long _appliedSettingsVersion = -1;
+    private int _appliedBinaryBytesPerRow = 16;
     private bool _isInitializing = true;
 
     public HomePage()
@@ -54,11 +57,14 @@ public sealed partial class HomePage : Page
         _searchDebounceTimer.Tick += SearchDebounceTimer_Tick;
 
         SyncFromSettings(SettingsService.Instance.Current);
+        _appliedSettingsVersion = SettingsService.Instance.Version;
+        _appliedBinaryBytesPerRow = SettingsService.Instance.Current.BinaryBytesPerRow;
         SubscribeSettings();
         Loaded += HomePage_Loaded;
         Unloaded += HomePage_Unloaded;
         ActualThemeChanged += (_, _) =>
         {
+            if (_isUnloaded) return;
             UpdateRoleStyling();
             RenderMinimap();
         };
@@ -72,6 +78,12 @@ public sealed partial class HomePage : Page
     {
         _isUnloaded = false;
         SubscribeSettings();
+
+        // Sync any settings modified on SettingsPage while HomePage was unloaded
+        if (_appliedSettingsVersion != SettingsService.Instance.Version)
+        {
+            ApplySettingsSnapshotAsync(SettingsService.Instance.Current);
+        }
     }
 
     private void HomePage_Unloaded(object sender, RoutedEventArgs e)
@@ -131,39 +143,48 @@ public sealed partial class HomePage : Page
 
     private void OnSettingsChanged(object? sender, AppSettings settings)
     {
-        DispatcherQueue?.TryEnqueue(async () =>
+        DispatcherQueue?.TryEnqueue(() => ApplySettingsSnapshotAsync(settings));
+    }
+
+    private async void ApplySettingsSnapshotAsync(AppSettings settings)
+    {
+        if (_isUnloaded) return;
+
+        try
         {
-            if (_isUnloaded) return;
+            bool needsTextRecompare = _ignoreWhitespace != settings.IgnoreWhitespace
+                || _ignoreCase != settings.IgnoreCase;
+            bool needsBinaryRecompare = _appliedBinaryBytesPerRow != settings.BinaryBytesPerRow;
 
-            try
+            _appliedSettingsVersion = SettingsService.Instance.Version;
+            _appliedBinaryBytesPerRow = settings.BinaryBytesPerRow;
+
+            SyncFromSettings(settings);
+            UpdateRoleStyling();
+            UpdateFileCardDisplays();
+
+            if (_currentResult is not null)
             {
-                bool needsRecompare = _ignoreWhitespace != settings.IgnoreWhitespace
-                    || _ignoreCase != settings.IgnoreCase;
+                bool recompare = (_currentResult.EffectiveMode == ComparisonMode.Binary && needsBinaryRecompare)
+                    || (_currentResult.EffectiveMode != ComparisonMode.Binary && _currentResult.EffectiveMode != ComparisonMode.Image && needsTextRecompare);
 
-                SyncFromSettings(settings);
-                UpdateRoleStyling();
-                UpdateFileCardDisplays();
-
-                if (_currentResult is not null)
+                if (recompare)
                 {
-                    if (needsRecompare || _currentResult.EffectiveMode == ComparisonMode.Binary)
-                    {
-                        await RunComparisonAsync();
-                    }
-                    else
-                    {
-                        BindDiffRows();
-                    }
+                    await RunComparisonAsync();
+                }
+                else
+                {
+                    BindDiffRows();
                 }
             }
-            catch (Exception ex)
+        }
+        catch (Exception ex)
+        {
+            if (!_isUnloaded)
             {
-                if (!_isUnloaded)
-                {
-                    ShowBanner("Unable to apply settings", ex.Message, InfoBarSeverity.Error);
-                }
+                ShowBanner("Unable to apply settings", ex.Message, InfoBarSeverity.Error);
             }
-        });
+        }
     }
 
     private void SyncFromSettings(AppSettings settings)
@@ -179,7 +200,7 @@ public sealed partial class HomePage : Page
         WordWrapToggle.IsChecked = _wordWrap;
     }
 
-    private bool OriginalOnLeft => SettingsService.Instance.Current.OriginalOnLeft;
+    private static bool OriginalOnLeft => SettingsService.Instance.Current.OriginalOnLeft;
 
     private void UpdateRoleStyling()
     {
@@ -415,9 +436,9 @@ public sealed partial class HomePage : Page
                 _originalPath,
                 _newPath,
                 options,
-                ct,
                 _originalMeta,
-                _newMeta);
+                _newMeta,
+                ct);
 
             if (ct.IsCancellationRequested || _isUnloaded)
             {
@@ -662,6 +683,12 @@ public sealed partial class HomePage : Page
         int contextLines,
         string query)
     {
+        bool hasQuery = !string.IsNullOrEmpty(query);
+        if (!onlyChanges && !hasQuery)
+        {
+            return allRows;
+        }
+
         bool[] include = new bool[allRows.Count];
         if (!onlyChanges)
         {
@@ -683,7 +710,6 @@ public sealed partial class HomePage : Page
             }
         }
 
-        bool hasQuery = !string.IsNullOrEmpty(query);
         List<TextDiffRow> result = [];
         for (int i = 0; i < allRows.Count; i++)
         {
@@ -710,6 +736,12 @@ public sealed partial class HomePage : Page
         int contextLines,
         string query)
     {
+        bool hasQuery = !string.IsNullOrEmpty(query);
+        if (!onlyChanges && !hasQuery)
+        {
+            return allRows;
+        }
+
         bool[] include = new bool[allRows.Count];
         if (!onlyChanges)
         {
@@ -731,7 +763,6 @@ public sealed partial class HomePage : Page
             }
         }
 
-        bool hasQuery = !string.IsNullOrEmpty(query);
         List<BinaryDiffRow> result = [];
         for (int i = 0; i < allRows.Count; i++)
         {
@@ -796,28 +827,36 @@ public sealed partial class HomePage : Page
 
     private void ScrollToRowIndex(int rowIndex)
     {
-        if (_currentResult is null) return;
+        if (_isUnloaded || _currentResult is null) return;
 
-        if (_currentResult.EffectiveMode == ComparisonMode.Binary)
+        try
         {
-            if (BinaryDiffListView.ItemsSource is IList<BinaryDiffDisplayRow> items && rowIndex >= 0 && rowIndex < items.Count)
+            if (_currentResult.EffectiveMode == ComparisonMode.Binary)
             {
-                BinaryDiffListView.SelectedIndex = rowIndex;
-                BinaryDiffListView.ScrollIntoView(items[rowIndex], ScrollIntoViewAlignment.Leading);
+                if (BinaryDiffListView.ItemsSource is IList<BinaryDiffDisplayRow> items && rowIndex >= 0 && rowIndex < items.Count)
+                {
+                    BinaryDiffListView.SelectedIndex = rowIndex;
+                    BinaryDiffListView.ScrollIntoView(items[rowIndex], ScrollIntoViewAlignment.Leading);
+                }
+            }
+            else
+            {
+                if (TextDiffListView.ItemsSource is IList<TextDiffDisplayRow> items && rowIndex >= 0 && rowIndex < items.Count)
+                {
+                    TextDiffListView.SelectedIndex = rowIndex;
+                    TextDiffListView.ScrollIntoView(items[rowIndex], ScrollIntoViewAlignment.Leading);
+                }
             }
         }
-        else
+        catch
         {
-            if (TextDiffListView.ItemsSource is IList<TextDiffDisplayRow> items && rowIndex >= 0 && rowIndex < items.Count)
-            {
-                TextDiffListView.SelectedIndex = rowIndex;
-                TextDiffListView.ScrollIntoView(items[rowIndex], ScrollIntoViewAlignment.Leading);
-            }
+            // Ignore transient scroll errors while ListView containers are realizing.
         }
     }
 
     private void RenderMinimap()
     {
+        if (_isUnloaded) return;
         if (_currentResult is null)
         {
             TextMinimapCanvas.Children.Clear();
@@ -945,13 +984,26 @@ public sealed partial class HomePage : Page
         }
     }
 
-    private void TextMinimapCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderMinimap();
-    private void BinaryMinimapCanvas_SizeChanged(object sender, SizeChangedEventArgs e) => RenderMinimap();
+    private void TextMinimapCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_isUnloaded) RenderMinimap();
+    }
+
+    private void BinaryMinimapCanvas_SizeChanged(object sender, SizeChangedEventArgs e)
+    {
+        if (!_isUnloaded) RenderMinimap();
+    }
 
     // --- File Picking ---
 
     private async Task PickFileForRoleAsync(bool isOriginalRole)
     {
+        if (_isUnloaded || _isPickerOpen || App.MainWindowHandle == 0)
+        {
+            return;
+        }
+
+        _isPickerOpen = true;
         try
         {
             FileOpenPicker picker = new()
@@ -981,7 +1033,7 @@ public sealed partial class HomePage : Page
             InitializeWithWindow.Initialize(picker, App.MainWindowHandle);
 
             StorageFile? file = await picker.PickSingleFileAsync();
-            if (file is null)
+            if (file is null || _isUnloaded)
             {
                 return;
             }
@@ -1001,7 +1053,11 @@ public sealed partial class HomePage : Page
         }
         catch (Exception ex)
         {
-            ShowBanner("Unable to open file picker", ex.Message, InfoBarSeverity.Error);
+            if (!_isUnloaded) ShowBanner("Unable to open file picker", ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            _isPickerOpen = false;
         }
     }
 
@@ -1075,33 +1131,47 @@ public sealed partial class HomePage : Page
 
     private void LeftFileCard_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        try
         {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            if (e.DragUIOverride is not null)
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
             {
-                e.DragUIOverride.Caption = OriginalOnLeft ? "Set as Original File" : "Set as New File";
-                e.DragUIOverride.IsCaptionVisible = true;
-            }
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                if (e.DragUIOverride is not null)
+                {
+                    e.DragUIOverride.Caption = OriginalOnLeft ? "Set as Original File" : "Set as New File";
+                    e.DragUIOverride.IsCaptionVisible = true;
+                }
 
-            LeftFileCard.Background = ResolveThemeBrush("DiffDropTargetHighlightBrush");
-            e.Handled = true;
+                LeftFileCard.Background = ResolveThemeBrush("DiffDropTargetHighlightBrush");
+                e.Handled = true;
+            }
+        }
+        catch
+        {
+            // Ignore unsupported drag sources.
         }
     }
 
     private void RightFileCard_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        try
         {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            if (e.DragUIOverride is not null)
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
             {
-                e.DragUIOverride.Caption = OriginalOnLeft ? "Set as New File" : "Set as Original File";
-                e.DragUIOverride.IsCaptionVisible = true;
-            }
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                if (e.DragUIOverride is not null)
+                {
+                    e.DragUIOverride.Caption = OriginalOnLeft ? "Set as New File" : "Set as Original File";
+                    e.DragUIOverride.IsCaptionVisible = true;
+                }
 
-            RightFileCard.Background = ResolveThemeBrush("DiffDropTargetHighlightBrush");
-            e.Handled = true;
+                RightFileCard.Background = ResolveThemeBrush("DiffDropTargetHighlightBrush");
+                e.Handled = true;
+            }
+        }
+        catch
+        {
+            // Ignore unsupported drag sources.
         }
     }
 
@@ -1129,14 +1199,21 @@ public sealed partial class HomePage : Page
 
     private void RootGrid_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.StorageItems))
+        try
         {
-            e.AcceptedOperation = DataPackageOperation.Copy;
-            if (e.DragUIOverride is not null)
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
             {
-                e.DragUIOverride.Caption = "Drop 1 or 2 files to compare";
-                e.DragUIOverride.IsCaptionVisible = true;
+                e.AcceptedOperation = DataPackageOperation.Copy;
+                if (e.DragUIOverride is not null)
+                {
+                    e.DragUIOverride.Caption = "Drop 1 or 2 files to compare";
+                    e.DragUIOverride.IsCaptionVisible = true;
+                }
             }
+        }
+        catch
+        {
+            // Ignore unsupported drag sources.
         }
     }
 
@@ -1254,7 +1331,7 @@ public sealed partial class HomePage : Page
 
     private void SearchDebounceTimer_Tick(Microsoft.UI.Dispatching.DispatcherQueueTimer sender, object args)
     {
-        if (_currentResult is not null)
+        if (!_isUnloaded && _currentResult is not null)
         {
             BindDiffRows();
         }
@@ -1316,11 +1393,12 @@ public sealed partial class HomePage : Page
     private async void ExportButton_Click(object sender, RoutedEventArgs e)
     {
         ComparisonResult? resultSnapshot = _currentResult;
-        if (resultSnapshot is null)
+        if (resultSnapshot is null || _isUnloaded || _isPickerOpen || App.MainWindowHandle == 0)
         {
             return;
         }
 
+        _isPickerOpen = true;
         try
         {
             string leftName = SanitizeFileNamePart(System.IO.Path.GetFileNameWithoutExtension(resultSnapshot.OriginalFile.FileName), 32);
@@ -1337,7 +1415,7 @@ public sealed partial class HomePage : Page
             InitializeWithWindow.Initialize(picker, App.MainWindowHandle);
 
             StorageFile? file = await picker.PickSaveFileAsync();
-            if (file is null)
+            if (file is null || _isUnloaded)
             {
                 return;
             }
@@ -1348,11 +1426,19 @@ public sealed partial class HomePage : Page
                 string report = FileComparisonService.BuildExportReport(resultSnapshot);
                 File.WriteAllText(targetPath, report);
             });
-            ShowBanner("Report exported", $"Saved comparison report to {file.Name}.", InfoBarSeverity.Success);
+
+            if (!_isUnloaded)
+            {
+                ShowBanner("Report exported", $"Saved comparison report to {file.Name}.", InfoBarSeverity.Success);
+            }
         }
         catch (Exception ex)
         {
-            ShowBanner("Export failed", ex.Message, InfoBarSeverity.Error);
+            if (!_isUnloaded) ShowBanner("Export failed", ex.Message, InfoBarSeverity.Error);
+        }
+        finally
+        {
+            _isPickerOpen = false;
         }
     }
 
@@ -1373,6 +1459,8 @@ public sealed partial class HomePage : Page
 
     private void BindImageDiffView(ImageDiffData imgData, bool originalOnLeft)
     {
+        ClearImageSources();
+
         WriteableBitmap origBmp = CreateWriteableBitmap(imgData.CanvasWidth, imgData.CanvasHeight, imgData.OriginalBgraPixels);
         WriteableBitmap newBmp = CreateWriteableBitmap(imgData.CanvasWidth, imgData.CanvasHeight, imgData.NewBgraPixels);
         WriteableBitmap diffBmp = CreateWriteableBitmap(imgData.CanvasWidth, imgData.CanvasHeight, imgData.DiffBgraPixels);

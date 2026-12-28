@@ -9,7 +9,7 @@ using EZDiff.Models;
 
 namespace EZDiff.Services;
 
-public static class DocxExtractorService
+public static partial class DocxExtractorService
 {
     private static readonly XNamespace W = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
     private static readonly XNamespace Dc = "http://purl.org/dc/elements/1.1/";
@@ -62,7 +62,7 @@ public static class DocxExtractorService
         }
 
         // Main document body
-        ZipArchiveEntry? docEntry = archive.GetEntry("word/document.xml");
+        ZipArchiveEntry? docEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "word/document.xml");
         if (docEntry is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -121,7 +121,7 @@ public static class DocxExtractorService
         }
 
         // Footnotes
-        ZipArchiveEntry? footnotesEntry = archive.GetEntry("word/footnotes.xml");
+        ZipArchiveEntry? footnotesEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "word/footnotes.xml");
         if (footnotesEntry is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -129,7 +129,7 @@ public static class DocxExtractorService
         }
 
         // Endnotes
-        ZipArchiveEntry? endnotesEntry = archive.GetEntry("word/endnotes.xml");
+        ZipArchiveEntry? endnotesEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "word/endnotes.xml");
         if (endnotesEntry is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -137,7 +137,7 @@ public static class DocxExtractorService
         }
 
         // Comments
-        ZipArchiveEntry? commentsEntry = archive.GetEntry("word/comments.xml");
+        ZipArchiveEntry? commentsEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "word/comments.xml");
         if (commentsEntry is not null)
         {
             cancellationToken.ThrowIfCancellationRequested();
@@ -319,7 +319,7 @@ public static class DocxExtractorService
 
     private static void ExtractCoreProperties(ZipArchive archive, Dictionary<string, string> properties, ref long totalBytesRead)
     {
-        ZipArchiveEntry? coreEntry = archive.GetEntry("docProps/core.xml");
+        ZipArchiveEntry? coreEntry = FileDetectorService.FindArchiveEntryIgnoreCase(archive, "docProps/core.xml");
         if (coreEntry is null)
         {
             return;
@@ -656,7 +656,7 @@ public static class DocxExtractorService
     /// <summary>
     /// Enforces a hard decompressed byte limit on a ZIP stream to prevent decompression bombs.
     /// </summary>
-    private sealed class BoundedReadStream(Stream inner, long maxBytes, string entryName) : Stream
+    private sealed partial class BoundedReadStream(Stream inner, long maxBytes, string entryName) : Stream
     {
         public long BytesRead { get; private set; }
 
