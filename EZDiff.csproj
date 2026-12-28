@@ -21,6 +21,8 @@
     <Copyright>Copyright (c) 2026 Andrew Woodhouse</Copyright>
     <Description>Modern Fluent 2 file comparison tool for Word documents (.docx), text files, and binary files.</Description>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <RepositoryUrl>https://github.com/andrewjwoodhouse/EZDiff</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
     <Version>1.0.0</Version>
   </PropertyGroup>
 

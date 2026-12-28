@@ -17,7 +17,7 @@ Because EZDiff inspects arbitrary user-supplied files (including compressed Open
 
 ## Reporting a Vulnerability
 
-If you discover a security vulnerability in EZDiff, please **do not** open a public issue. Instead, report it privately using **GitHub Security Advisories** ("Report a vulnerability" in the repository's **Security** tab), including:
+If you discover a security vulnerability in EZDiff, please **do not** open a public issue. Instead, report it privately via [GitHub Security Advisories](https://github.com/andrewjwoodhouse/EZDiff/security/advisories/new), including:
 
 - A description of the vulnerability and its potential impact
 - Steps to reproduce or a minimal proof-of-concept file

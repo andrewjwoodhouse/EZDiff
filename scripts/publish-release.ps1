@@ -75,6 +75,17 @@ if ($LASTEXITCODE -ne 0) { throw "Setup installer publish failed." }
 Remove-Item -Force $SetupPayloadZip -ErrorAction SilentlyContinue
 Remove-Item -Recurse -Force $SetupStageDir -ErrorAction SilentlyContinue
 
+Write-Host "==> Generating SHA256SUMS.txt..."
+$checksumTargets = @(
+    (Join-Path $PublishDir "EZDiff.exe"),
+    (Join-Path $PublishDir "EZDiff-Setup-1.0.0-x64.exe")
+) | Where-Object { Test-Path $_ }
+$checksumLines = foreach ($file in $checksumTargets) {
+    $hash = (Get-FileHash -Path $file -Algorithm SHA256).Hash.ToLowerInvariant()
+    "$hash  $(Split-Path -Leaf $file)"
+}
+$checksumLines | Set-Content -Path (Join-Path $PublishDir "SHA256SUMS.txt") -Encoding ascii
+
 if ($IncludeMsix) {
     $MsixStagingDir = Join-Path $PublishDir "msix"
     Write-Host "==> Building optional Windows MSIX installer package ($Platform)..."
