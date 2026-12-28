@@ -51,7 +51,7 @@ jobs:
           $lines | Set-Content -Path publish\SHA256SUMS.txt -Encoding ascii
 
       - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ github.event.inputs.tag || github.ref_name }}
           name: EZDiff ${{ github.event.inputs.tag || github.ref_name }}
